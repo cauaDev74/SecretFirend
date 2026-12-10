@@ -30,10 +30,9 @@ export async function POST(req, { params }) {
   if (status !== 'ok') return fail(status);
 
   const base = process.env.APP_URL || new URL(req.url).origin;
-  // shortcut: um e-mail a cada 600 ms por causa do limite do Resend; para grupos de centenas, usar o envio em lote
+  // Um de cada vez pela mesma conexão SMTP. shortcut: o Gmail limita ~500 e-mails por dia, grupos maiores precisam de outro serviço
   const failed = [];
-  for (const [i, p] of ps.entries()) {
-    if (i) await new Promise((r) => setTimeout(r, 600));
+  for (const p of ps) {
     try {
       await sendResultMail({
         to: p.email, name: p.name, groupName: data.groupName, link: `${base}/r/${p.id}`, fingerprint: p.fingerprint,

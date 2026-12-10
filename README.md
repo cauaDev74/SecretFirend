@@ -24,8 +24,8 @@ Abra http://localhost:3000, crie o grupo, mande o link de convite e guarde o lin
 |---|---|
 | `SUPABASE_URL` | URL do projeto Supabase (obrigatória). |
 | `SUPABASE_KEY` | Chave publicável do Supabase (obrigatória). Usada só no servidor; não exponha no navegador. |
-| `RESEND_API_KEY` | Envio real de e-mail pelo Resend. Sem ela, os e-mails aparecem só no console. |
-| `MAIL_FROM` | Remetente, ex. `Amigo Secreto <sorteio@seudominio.com>` (domínio verificado no Resend). |
+| `GMAIL_USER` | Conta Gmail que envia os e-mails, ex. `voce@gmail.com`. |
+| `GMAIL_APP_PASSWORD` | Senha de app dessa conta (https://myaccount.google.com/apppasswords, exige verificação em duas etapas). Sem as duas, os e-mails aparecem só no console. |
 | `APP_URL` | URL pública usada nos links do e-mail (padrão: a origem da requisição). |
 
 ## Testes
