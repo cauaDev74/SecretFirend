@@ -54,6 +54,8 @@ section :focus-visible { outline-color: var(--pine); }
 .people { list-style: none; margin: 14px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
 .people li { background: var(--mint); border-radius: 8px; padding: 6px 12px; font-weight: 600; overflow-wrap: anywhere; }
 
+.done { text-align: center; padding-block: 36px; }
+
 details summary { cursor: pointer; color: var(--paper); font-weight: 600; padding: 8px 0; }
 details section { margin-top: 8px; }
 

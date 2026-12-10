@@ -96,31 +96,55 @@ export default function Group() {
   const invite = `${location.origin}/g/${id}`;
   const myLink = me && `${location.origin}/r/${me.pid}#k=${me.secret}`;
 
-  const mine = friend ? (
-    <section className="slip" role="status">
-      <p className="muted">{me.name}, você tirou</p>
-      <p className="name">{friend}</p>
-    </section>
-  ) : me ? (
+  // O link pessoal nunca aparece na tela: só dá para copiar ou enviar.
+  const keepLink = me && (
+    <>
+      <p className="muted">Se trocar de celular ou de navegador, é por ele que você vê o resultado. <strong>Não mande para ninguém.</strong></p>
+      <div className="actions">
+        <CopyButton text={myLink} label="Copiar meu link" className="secondary" />
+        {navigator.share && <button className="secondary" onClick={() => shareMyLink(myLink)}>Enviar para mim</button>}
+      </div>
+    </>
+  );
+
+  if (group.drawn) {
+    return (
+      <div className="narrow">
+        <h1>{group.name}</h1>
+        {admin && <p className="lead">Avise o pessoal: cada um vê o resultado no próprio celular.</p>}
+        {friend ? (
+          <section className="slip" role="status">
+            <p className="muted">{me.name}, você tirou</p>
+            <p className="name">{friend}</p>
+          </section>
+        ) : (
+          <section className="done">
+            <h2>Sorteio finalizado!</h2>
+            {me ? (
+              <>
+                <p className="muted">{me.name}, veja sem ninguém olhando a tela.</p>
+                <button className="wide" onClick={reveal} disabled={!!busy}>{busy || 'Veja seu resultado'}</button>
+                {error && <p className="error" role="alert">{error}</p>}
+              </>
+            ) : (
+              <p>Para ver seu resultado, abra este convite no mesmo celular e navegador em que você entrou, ou use o link reserva que você guardou.</p>
+            )}
+          </section>
+        )}
+        {me && (
+          <details>
+            <summary>Ver em outro aparelho</summary>
+            <section>{keepLink}</section>
+          </details>
+        )}
+      </div>
+    );
+  }
+
+  const mine = me ? (
     <section>
-      {group.drawn ? (
-        <>
-          <h2>O sorteio saiu, {me.name}!</h2>
-          <p className="muted">Veja sem ninguém olhando a tela.</p>
-          <button className="wide" onClick={reveal} disabled={!!busy}>{busy || 'Ver quem eu tirei'}</button>
-          {error && <p className="error" role="alert">{error}</p>}
-        </>
-      ) : (
-        <>
-          <h2>Você está no grupo, {me.name}!</h2>
-          <p className="muted">Quando o sorteio acontecer, o botão para ver o resultado aparece aqui.</p>
-        </>
-      )}
-    </section>
-  ) : group.drawn ? (
-    <section>
-      <h2>O sorteio já aconteceu</h2>
-      <p>Para ver seu resultado, abra este convite no mesmo celular e navegador em que você entrou, ou use o link reserva que você guardou.</p>
+      <h2>Você está no grupo, {me.name}!</h2>
+      <p className="muted">Quando o sorteio acontecer, o botão para ver o resultado aparece aqui.</p>
     </section>
   ) : (
     <section>
@@ -137,12 +161,7 @@ export default function Group() {
   const backup = me && (
     <section>
       <h2>Guarde seu link reserva</h2>
-      <p className="muted">Se trocar de celular ou de navegador, é por ele que você vê o resultado. <strong>Não mande para ninguém.</strong></p>
-      <span className="link">{myLink}</span>
-      <div className="actions">
-        <CopyButton text={myLink} className="secondary" />
-        {navigator.share && <button className="secondary" onClick={() => shareMyLink(myLink)}>Enviar para mim</button>}
-      </div>
+      {keepLink}
     </section>
   );
 
@@ -167,50 +186,45 @@ export default function Group() {
   return (
     <>
       <h1>{group.name}</h1>
-      <p className="lead">{group.drawn ? 'Sorteio feito! Avise o pessoal: cada um vê o resultado no próprio celular.' : 'Painel do organizador'}</p>
+      <p className="lead">Painel do organizador</p>
       <div className="grid two">
         <div className="stack">
-          {!group.drawn && (
-            <section className="invite">
-              <h2>Convide o pessoal</h2>
-              <p className="muted">Mande este link para quem vai participar.</p>
-              <span className="link">{invite}</span>
-              <div className="actions">
-                <CopyButton text={invite} />
-                <a className="button secondary" target="_blank" rel="noreferrer"
-                  href={`https://wa.me/?text=${encodeURIComponent(`Entre no amigo secreto "${group.name}": ${invite}`)}`}>
-                  Enviar no WhatsApp
-                </a>
-              </div>
-            </section>
-          )}
+          <section className="invite">
+            <h2>Convide o pessoal</h2>
+            <p className="muted">Mande este link para quem vai participar.</p>
+            <span className="link">{invite}</span>
+            <div className="actions">
+              <CopyButton text={invite} />
+              <a className="button secondary" target="_blank" rel="noreferrer"
+                href={`https://wa.me/?text=${encodeURIComponent(`Entre no amigo secreto "${group.name}": ${invite}`)}`}>
+                Enviar no WhatsApp
+              </a>
+            </div>
+          </section>
           {mine}
           {backup}
         </div>
         <div className="stack">
           {people}
-          {!group.drawn && (
+          <section>
+            <h2>Sorteio</h2>
+            <p className="muted">
+              {count < 3 ? `Faltam ${3 - count} para poder sortear (mínimo de 3).` : 'Quando todo mundo tiver entrado, é só sortear.'}
+            </p>
+            <button className="wide" onClick={runDraw} disabled={!!busy || count < 3}>
+              {busy === 'Sorteando...' ? busy : 'Fazer o sorteio'}
+            </button>
+            {drawError && <p className="error" role="alert">{drawError}</p>}
+          </section>
+          <details>
+            <summary>Organizar de outro aparelho</summary>
             <section>
-              <h2>Sorteio</h2>
-              <p className="muted">
-                {count < 3 ? `Faltam ${3 - count} para poder sortear (mínimo de 3).` : 'Quando todo mundo tiver entrado, é só sortear.'}
-              </p>
-              <button className="wide" onClick={runDraw} disabled={!!busy || count < 3}>
-                {busy === 'Sorteando...' ? busy : 'Fazer o sorteio'}
-              </button>
-              {drawError && <p className="error" role="alert">{drawError}</p>}
+              <p>O link do organizador dá o controle do sorteio. <strong>Guarde só para você.</strong></p>
+              <div className="actions">
+                <CopyButton text={`${invite}#admin=${adminToken}`} label="Copiar link do organizador" className="secondary" />
+              </div>
             </section>
-          )}
-          {!group.drawn && (
-            <details>
-              <summary>Organizar de outro aparelho</summary>
-              <section>
-                <p>Este link dá o controle do sorteio. <strong>Guarde só para você.</strong></p>
-                <span className="link">{`${invite}#admin=${adminToken}`}</span>
-                <div className="actions"><CopyButton text={`${invite}#admin=${adminToken}`} className="secondary" /></div>
-              </section>
-            </details>
-          )}
+          </details>
         </div>
       </div>
     </>
