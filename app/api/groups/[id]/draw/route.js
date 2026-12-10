@@ -30,10 +30,18 @@ export async function POST(req, { params }) {
   if (status !== 'ok') return fail(status);
 
   const base = process.env.APP_URL || new URL(req.url).origin;
-  const sent = await Promise.allSettled(ps.map((p) => sendResultMail({
-    to: p.email, name: p.name, groupName: data.groupName, link: `${base}/r/${p.id}`, fingerprint: p.fingerprint,
-  })));
-  const failed = ps.filter((_, i) => sent[i].status === 'rejected').map((p) => p.name);
-  sent.forEach((s) => s.status === 'rejected' && console.error(s.reason));
+  // shortcut: um e-mail a cada 600 ms por causa do limite do Resend; para grupos de centenas, usar o envio em lote
+  const failed = [];
+  for (const [i, p] of ps.entries()) {
+    if (i) await new Promise((r) => setTimeout(r, 600));
+    try {
+      await sendResultMail({
+        to: p.email, name: p.name, groupName: data.groupName, link: `${base}/r/${p.id}`, fingerprint: p.fingerprint,
+      });
+    } catch (e) {
+      console.error(e);
+      failed.push(p.name);
+    }
+  }
   return Response.json({ ok: true, failed });
 }
