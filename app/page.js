@@ -38,7 +38,7 @@ export default function Home() {
   return (
     <>
       <h1>Amigo Secreto</h1>
-      <p>Ninguém, nem o organizador, consegue ver quem tirou quem: cada resultado só abre com a senha do participante.</p>
+      <p>Ninguém, nem o organizador, consegue ver quem tirou quem: cada resultado só abre no aparelho do próprio participante.</p>
       <section>
         <form onSubmit={create}>
           <label htmlFor="name">Nome do grupo</label>

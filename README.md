@@ -2,10 +2,10 @@
 
 Sorteio em que nem o organizador consegue ver quem tirou quem.
 
-- Cada participante cria uma senha ao entrar; o navegador gera um par de chaves RSA e manda ao servidor só a chave pública e a privada cifrada pela senha (PBKDF2 + AES-GCM).
+- Para entrar basta o nome. O navegador gera um par de chaves RSA e uma chave secreta que fica só no aparelho (e no link reserva, depois do `#`, que não vai ao servidor).
 - O sorteio forma um ciclo aleatório (ninguém tira a si mesmo) e grava cada resultado cifrado com a chave pública de quem tirou. Os pares nunca são gravados em texto.
-- Depois do sorteio, cada um volta ao link do grupo e entra com e-mail e senha; o nome é decifrado no navegador. O app não envia e-mails: o e-mail é só o identificador.
-- Senha esquecida = resultado perdido (de propósito).
+- Depois do sorteio, aparece o botão "Ver quem eu tirei" para cada um no próprio aparelho.
+- Quem apagar os dados do navegador e perder o link reserva perde o resultado.
 
 ## Rodar
 
