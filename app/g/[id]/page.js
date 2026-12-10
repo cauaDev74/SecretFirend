@@ -1,7 +1,7 @@
 'use client';
 import { useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
-import { createKeys } from '../../../lib/keys.js';
+import { authKey, createKeys, openResult } from '../../../lib/keys.js';
 
 export default function Group() {
   const { id } = useParams();
@@ -11,6 +11,7 @@ export default function Group() {
   const [busy, setBusy] = useState('');
   const [error, setError] = useState('');
   const [drawMsg, setDrawMsg] = useState('');
+  const [friend, setFriend] = useState('');
 
   const load = () => fetch(`/api/groups/${id}`).then((r) => r.json()).then(setGroup);
   useEffect(() => {
@@ -26,14 +27,33 @@ export default function Group() {
     setBusy('Gerando suas chaves...');
     try {
       const keys = await createKeys(f.get('password'));
+      const access = await authKey(f.get('password'), id, f.get('email'));
       const res = await fetch(`/api/groups/${id}/join`, {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name: f.get('name'), email: f.get('email'), ...keys, fingerprint: undefined }),
+        body: JSON.stringify({ name: f.get('name'), email: f.get('email'), ...keys, authKey: access, fingerprint: undefined }),
       });
       const data = await res.json();
       if (!res.ok) return setError(data.error);
-      setJoined({ ...data, link: `${location.origin}/r/${data.participantId}` });
+      setJoined(data);
       load();
+    } finally { setBusy(''); }
+  }
+
+  async function reveal(e) {
+    e.preventDefault();
+    setError('');
+    const f = new FormData(e.target);
+    setBusy('Abrindo...');
+    try {
+      const res = await fetch(`/api/groups/${id}/me`, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: f.get('email'), authKey: await authKey(f.get('password'), id, f.get('email')) }),
+      });
+      const data = await res.json();
+      if (!res.ok) return setError(data.error);
+      setFriend(await openResult(data, f.get('password')));
+    } catch {
+      setError('Não foi possível abrir o resultado. Tente de novo.');
     } finally { setBusy(''); }
   }
 
@@ -46,7 +66,7 @@ export default function Group() {
     const data = await res.json();
     setBusy('');
     setDrawMsg(res.ok
-      ? (data.failed.length ? `Sorteio feito, mas o e-mail falhou para: ${data.failed.join(', ')}.` : 'Sorteio feito! Os e-mails foram enviados.')
+      ? `Sorteio feito! Avise o pessoal para abrir ${location.origin}/g/${id} e entrar com e-mail e senha.`
       : data.error);
     load();
   }
@@ -58,16 +78,33 @@ export default function Group() {
     <>
       <h1>{group.name}</h1>
 
-      {joined ? (
+      {group.drawn ? (
+        <section>
+          {friend ? (
+            <><p>Você tirou:</p><p className="big">{friend}</p></>
+          ) : (
+            <>
+              <h2>Ver quem eu tirei</h2>
+              <p>O sorteio já aconteceu. Entre com o e-mail e a senha que você cadastrou.</p>
+              <form onSubmit={reveal}>
+                <label htmlFor="email">Seu e-mail</label>
+                <input id="email" name="email" type="email" required autoComplete="email" />
+                <label htmlFor="password">Sua senha</label>
+                <input id="password" name="password" type="password" required autoComplete="current-password" />
+                <button disabled={!!busy}>{busy || 'Ver quem eu tirei'}</button>
+                {error && <p className="error" role="alert">{error}</p>}
+              </form>
+            </>
+          )}
+        </section>
+      ) : joined ? (
         <section>
           <h2>Você está no grupo!</h2>
           <p>Sua impressão digital de chave: <strong>{joined.fingerprint}</strong>. Confira que ela aparece igual na lista abaixo.</p>
-          <p>Depois do sorteio, o resultado chega por e-mail. Guarde também este link:</p>
-          <p><code>{joined.link}</code></p>
+          <p><strong>Depois do sorteio, volte a este link</strong> e entre com seu e-mail e senha para ver quem você tirou:</p>
+          <p><code>{`${location.origin}/g/${id}`}</code></p>
           <p><strong>Anote sua senha.</strong> Sem ela ninguém, nem o organizador, consegue abrir o seu resultado.</p>
         </section>
-      ) : group.drawn ? (
-        <section><p>O sorteio já aconteceu. Confira seu e-mail.</p></section>
       ) : (
         <section>
           <h2>Entrar no grupo</h2>

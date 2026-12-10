@@ -1,7 +1,6 @@
 import { rpc } from '../../../../../lib/db.js';
 import { draw } from '../../../../../lib/draw.js';
 import { sealFor } from '../../../../../lib/keys.js';
-import { sendResultMail } from '../../../../../lib/mail.js';
 
 const ERRORS = {
   forbidden: ['Não autorizado', 403],
@@ -29,18 +28,5 @@ export async function POST(req, { params }) {
   const status = await rpc('apply_draw', { ...auth, p_results: Object.fromEntries(sealed) });
   if (status !== 'ok') return fail(status);
 
-  const base = process.env.APP_URL || new URL(req.url).origin;
-  // Um de cada vez pela mesma conexão SMTP. shortcut: o Gmail limita ~500 e-mails por dia, grupos maiores precisam de outro serviço
-  const failed = [];
-  for (const p of ps) {
-    try {
-      await sendResultMail({
-        to: p.email, name: p.name, groupName: data.groupName, link: `${base}/r/${p.id}`, fingerprint: p.fingerprint,
-      });
-    } catch (e) {
-      console.error(e);
-      failed.push(p.name);
-    }
-  }
-  return Response.json({ ok: true, failed });
+  return Response.json({ ok: true });
 }

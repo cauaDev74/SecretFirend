@@ -31,7 +31,7 @@ export default function Reveal() {
       <h1>{data.groupName}</h1>
       <p>Olá, {data.name}! Impressão digital da sua chave: <code>{data.fingerprint}</code></p>
       {!data.result ? (
-        <section><p>O sorteio ainda não aconteceu. Você receberá um e-mail quando acontecer.</p></section>
+        <section><p>O sorteio ainda não aconteceu. Volte a este link depois.</p></section>
       ) : friend ? (
         <section><p>Você tirou:</p><p className="big">{friend}</p></section>
       ) : (
