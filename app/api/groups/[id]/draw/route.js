@@ -1,39 +1,37 @@
-import { db } from '../../../../../lib/db.js';
+import { rpc } from '../../../../../lib/db.js';
 import { draw } from '../../../../../lib/draw.js';
 import { sealFor } from '../../../../../lib/keys.js';
 import { sendResultMail } from '../../../../../lib/mail.js';
 
+const ERRORS = {
+  forbidden: ['Não autorizado', 403],
+  drawn: ['O sorteio já aconteceu', 409],
+  changed: ['Alguém entrou durante o sorteio, tente de novo', 409],
+};
+const fail = (status) => Response.json({ error: ERRORS[status][0] }, { status: ERRORS[status][1] });
+
 export async function POST(req, { params }) {
   const { id } = await params;
   const { adminToken } = await req.json().catch(() => ({}));
-  const g = db.prepare('SELECT * FROM groups WHERE id = ?').get(id);
-  if (!g || !adminToken || g.admin_token !== adminToken) return Response.json({ error: 'Não autorizado' }, { status: 403 });
-  if (g.drawn) return Response.json({ error: 'O sorteio já aconteceu' }, { status: 409 });
+  if (typeof adminToken !== 'string' || !adminToken) return fail('forbidden');
 
-  const ps = db.prepare('SELECT id, name, email, public_key, fingerprint FROM participants WHERE group_id = ?').all(id);
+  const auth = { p_group_id: id, p_admin_token: adminToken };
+  const data = await rpc('get_draw_data', auth);
+  if (data.status !== 'ok') return fail(data.status);
+  const ps = data.participants;
   if (ps.length < 3) return Response.json({ error: 'São necessários pelo menos 3 participantes' }, { status: 400 });
 
   const byId = new Map(ps.map((p) => [p.id, p]));
   // Os pares só existem dentro deste map; depois disso sobra apenas o texto cifrado.
   const sealed = await Promise.all(draw(ps.map((p) => p.id)).map(async ([giver, receiver]) =>
-    [giver, await sealFor(byId.get(giver).public_key, byId.get(receiver).name)]));
+    [giver, await sealFor(byId.get(giver).publicKey, byId.get(receiver).name)]));
 
-  db.exec('BEGIN');
-  try {
-    const count = db.prepare('SELECT COUNT(*) AS n FROM participants WHERE group_id = ?').get(id).n;
-    if (count !== ps.length) throw new Error('Alguém entrou durante o sorteio, tente de novo');
-    if (db.prepare('UPDATE groups SET drawn = 1 WHERE id = ? AND drawn = 0').run(id).changes !== 1) throw new Error('O sorteio já aconteceu');
-    const up = db.prepare('UPDATE participants SET result = ? WHERE id = ?');
-    for (const [pid, result] of sealed) up.run(result, pid);
-    db.exec('COMMIT');
-  } catch (e) {
-    db.exec('ROLLBACK');
-    return Response.json({ error: e.message }, { status: 409 });
-  }
+  const status = await rpc('apply_draw', { ...auth, p_results: Object.fromEntries(sealed) });
+  if (status !== 'ok') return fail(status);
 
   const base = process.env.APP_URL || new URL(req.url).origin;
   const sent = await Promise.allSettled(ps.map((p) => sendResultMail({
-    to: p.email, name: p.name, groupName: g.name, link: `${base}/r/${p.id}`, fingerprint: p.fingerprint,
+    to: p.email, name: p.name, groupName: data.groupName, link: `${base}/r/${p.id}`, fingerprint: p.fingerprint,
   })));
   const failed = ps.filter((_, i) => sent[i].status === 'rejected').map((p) => p.name);
   sent.forEach((s) => s.status === 'rejected' && console.error(s.reason));

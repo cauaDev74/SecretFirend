@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { db } from '../../../../../lib/db.js';
+import { rpc } from '../../../../../lib/db.js';
 import { fingerprint, importPublicKey } from '../../../../../lib/keys.js';
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -18,18 +18,14 @@ export async function POST(req, { params }) {
   }
   try { await importPublicKey(b.publicKey); } catch { return Response.json({ error: 'Chave pública inválida' }, { status: 400 }); }
 
-  const g = db.prepare('SELECT drawn FROM groups WHERE id = ?').get(id);
-  if (!g) return Response.json({ error: 'Grupo não encontrado' }, { status: 404 });
-  if (g.drawn) return Response.json({ error: 'O sorteio já aconteceu' }, { status: 409 });
-
   const pid = randomUUID();
   const fp = await fingerprint(b.publicKey);
-  try {
-    db.prepare(`INSERT INTO participants (id, group_id, name, email, public_key, fingerprint, enc_private_key, salt, iv)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`).run(pid, id, name, email, b.publicKey, fp, b.encPrivateKey, b.salt, b.iv);
-  } catch (e) {
-    if (String(e.message).includes('UNIQUE')) return Response.json({ error: 'Esse e-mail já está no grupo' }, { status: 409 });
-    throw e;
-  }
+  const status = await rpc('join_group', {
+    p_group_id: id, p_id: pid, p_name: name, p_email: email, p_public_key: b.publicKey,
+    p_fingerprint: fp, p_enc_private_key: b.encPrivateKey, p_salt: b.salt, p_iv: b.iv,
+  });
+  if (status === 'not_found') return Response.json({ error: 'Grupo não encontrado' }, { status: 404 });
+  if (status === 'drawn') return Response.json({ error: 'O sorteio já aconteceu' }, { status: 409 });
+  if (status === 'duplicate') return Response.json({ error: 'Esse e-mail já está no grupo' }, { status: 409 });
   return Response.json({ participantId: pid, fingerprint: fp });
 }

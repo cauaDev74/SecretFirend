@@ -9,6 +9,8 @@ Sorteio em que nem o organizador consegue ver quem tirou quem.
 
 ## Rodar
 
+O banco é o Postgres do Supabase. Aplique `supabase/migrations/0001_init.sql` no projeto, crie um `.env.local` com `SUPABASE_URL` e `SUPABASE_KEY` e rode:
+
 ```
 npm install
 npm run dev
@@ -20,10 +22,11 @@ Abra http://localhost:3000, crie o grupo, mande o link de convite e guarde o lin
 
 | Variável | Para quê |
 |---|---|
+| `SUPABASE_URL` | URL do projeto Supabase (obrigatória). |
+| `SUPABASE_KEY` | Chave publicável do Supabase (obrigatória). Usada só no servidor; não exponha no navegador. |
 | `RESEND_API_KEY` | Envio real de e-mail pelo Resend. Sem ela, os e-mails aparecem só no console. |
 | `MAIL_FROM` | Remetente, ex. `Amigo Secreto <sorteio@seudominio.com>` (domínio verificado no Resend). |
 | `APP_URL` | URL pública usada nos links do e-mail (padrão: a origem da requisição). |
-| `DB_PATH` | Arquivo SQLite (padrão: `data.db`). |
 
 ## Testes
 
