@@ -26,20 +26,20 @@ export default function Reveal() {
     } finally { setBusy(false); }
   }
 
-  if (!data) return <p>Carregando...</p>;
+  if (!data) return <p className="lead">Carregando...</p>;
   if (data.error) return <p className="error">{data.error}</p>;
 
   return (
-    <>
+    <div className="narrow">
       <h1>{data.groupName}</h1>
-      <p>Olá, {data.name}!</p>
+      <p className="lead">Olá, {data.name}!</p>
       {!data.result ? (
         <section><p>O sorteio ainda não aconteceu. Volte a este link depois.</p></section>
       ) : friend ? (
-        <section><p>Você tirou:</p><p className="big">{friend}</p></section>
+        <section className="slip" role="status"><p className="muted">Você tirou</p><p className="name">{friend}</p></section>
       ) : secret ? (
         <section>
-          <button onClick={() => open(secret)} disabled={busy}>{busy ? 'Abrindo...' : 'Ver quem eu tirei'}</button>
+          <button className="wide" onClick={() => open(secret)} disabled={busy}>{busy ? 'Abrindo...' : 'Ver quem eu tirei'}</button>
           {error && <p className="error" role="alert">{error}</p>}
         </section>
       ) : (
@@ -53,6 +53,6 @@ export default function Reveal() {
           </form>
         </section>
       )}
-    </>
+    </div>
   );
 }
