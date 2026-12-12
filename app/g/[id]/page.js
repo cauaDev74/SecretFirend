@@ -14,7 +14,9 @@ export default function Group() {
   const [error, setError] = useState('');
   const [drawError, setDrawError] = useState('');
 
-  const load = () => fetch(`/api/groups/${id}`).then((r) => r.json()).then(setGroup).catch(() => {});
+  // Se falhar antes da primeira resposta, avisa em vez de ficar em "Carregando..."; a próxima tentativa recupera.
+  const load = () => fetch(`/api/groups/${id}`).then((r) => r.json()).then(setGroup)
+    .catch(() => setGroup((g) => g || { error: 'Não foi possível carregar o grupo. Tentando de novo...' }));
   useEffect(() => {
     load();
     // O link de organizador traz o token depois do #; guardamos e tiramos da barra de endereço.
