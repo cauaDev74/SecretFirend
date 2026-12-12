@@ -13,7 +13,8 @@ export default function Reveal() {
 
   useEffect(() => {
     setSecret(new URLSearchParams(location.hash.slice(1)).get('k') || '');
-    fetch(`/api/p/${pid}`).then((r) => r.json()).then(setData);
+    fetch(`/api/p/${pid}`).then((r) => r.json()).then(setData)
+      .catch(() => setData({ error: 'Não foi possível carregar. Recarregue a página.' }));
   }, [pid]);
 
   async function open(key) {

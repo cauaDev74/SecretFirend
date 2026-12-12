@@ -13,7 +13,10 @@ export async function POST(req, { params }) {
   for (const f of ['publicKey', 'encPrivateKey', 'salt', 'iv']) {
     if (typeof b[f] !== 'string' || !B64.test(b[f]) || b[f].length > 4000) return Response.json({ error: 'Chave inválida' }, { status: 400 });
   }
-  try { await importPublicKey(b.publicKey); } catch { return Response.json({ error: 'Chave pública inválida' }, { status: 400 }); }
+  // Uma chave menor que 2048 bits não comporta nomes longos e travaria o sorteio do grupo inteiro.
+  let key = null;
+  try { key = await importPublicKey(b.publicKey); } catch { /* base64 ou chave malformada */ }
+  if (key?.algorithm.modulusLength !== 2048) return Response.json({ error: 'Chave pública inválida' }, { status: 400 });
 
   const pid = randomUUID();
   const fp = await fingerprint(b.publicKey);
